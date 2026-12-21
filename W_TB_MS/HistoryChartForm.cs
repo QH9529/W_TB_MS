@@ -94,6 +94,13 @@ namespace W_TB_MS
             };
             foreach (var group in series.GroupBy(item => item.GroupName))
             {
+                // GroupName 为空的曲线（如主机同步时间下发）不套分组子节点，直接挂在根层。
+                if (string.IsNullOrEmpty(group.Key))
+                {
+                    foreach (CurveHistorySeries item in group)
+                        selector.Nodes.Add(new TreeNode(item.Name) { Tag = item });
+                    continue;
+                }
                 var groupNode = new TreeNode(group.Key);
                 foreach (CurveHistorySeries item in group)
                     groupNode.Nodes.Add(new TreeNode(item.Name) { Tag = item });

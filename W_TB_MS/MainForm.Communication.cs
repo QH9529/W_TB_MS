@@ -220,6 +220,7 @@ namespace W_TB_MS
                 StopBackgroundReconnect();
                 _failCount = 0;
                 _modbus.Close();
+                _timeSyncForm?.StopSchedule("串口已断开");
                 btnConnect.Text = "连接";
                 lblStatus.Text = "已断开";
                 lblStatus.ForeColor = Color.Gray;
@@ -466,6 +467,7 @@ namespace W_TB_MS
                 {
                     _failCount = 0;
                     _pollTimer?.Stop();
+                    _timeSyncForm?.StopSchedule("连接异常，已停止定时下发");
                     UpdateReconnectStatus($"连接异常，进入自动重连 ({(ex is TimeoutException ? "通信超时" : ex.Message)})");
                     StartBackgroundReconnect(generation);
                 }
@@ -491,13 +493,14 @@ namespace W_TB_MS
         private Dictionary<ushort, ushort> ReadPollRegisters(int generation)
         {
             Dictionary<ushort, ushort> values = ReadPollBlockSet(
-                PollBlocks, generation, out int essentialBlocksRead, out bool mergedReadFailed);
+                BuildPollBlocks(PollBlocks), generation, out int essentialBlocksRead, out bool mergedReadFailed);
             if (!mergedReadFailed && essentialBlocksRead > 0)
                 return values;
 
             // 设备不支持合并读取时回退，保证老型号仍可使用。
             AppendLog("SYS", "连续寄存器读取失败，回退到兼容分块模式");
-            values = ReadPollBlockSet(LegacyPollBlocks, generation, out essentialBlocksRead, out _);
+            values = ReadPollBlockSet(
+                BuildPollBlocks(LegacyPollBlocks), generation, out essentialBlocksRead, out _);
             if (essentialBlocksRead == 0)
                 throw new TimeoutException("核心状态寄存器均未响应");
             return values;
@@ -528,6 +531,19 @@ namespace W_TB_MS
                 }
                 catch (Exception ex)
                 {
+                    // 40107~40110 主机同步时间回读是可选功能：部分固件把 40101~40199 段当只写，
+                    // 拒绝回读。这里只提示一次，且不算入块失败，避免每轮触发兼容分块回退。
+                    if (block.StartAddress == RegisterMap.SYNC_TIME_ADDR)
+                    {
+                        if (!_syncTimeReadFailureLogged)
+                        {
+                            _syncTimeReadFailureLogged = true;
+                            AppendLog("SYS",
+                                $"读取 {block.StartAddress}/{block.Quantity} 失败: {ex.Message}；"
+                                + "该设备可能不支持同步时间回读，之后不再重复提示");
+                        }
+                        continue;
+                    }
                     hadFailure = true;
                     AppendLog("ERR",
                         $"读取 {block.StartAddress}/{block.Quantity} 失败: {ex.Message}");
