@@ -57,6 +57,15 @@ namespace W_TB_MS
                 return;
 
             e.Cancel = true;
+
+            // OTA 期间关闭软件会打断升级且无法恢复轮询状态，先拦截
+            if (_otaForm is { IsOtaRunning: true })
+            {
+                MessageBox.Show("主控升级（OTA）进行中，请先在升级窗口取消升级，再关闭软件。",
+                    "升级进行中", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (_closePromptInProgress)
                 return;
 
@@ -214,6 +223,14 @@ namespace W_TB_MS
 
         private void BtnConnect_Click(object? sender, EventArgs e)
         {
+            // OTA 用当前串口整段跑升级流程，期间断开/重连会打断升级，直接拦截
+            if (_otaForm is { IsOtaRunning: true })
+            {
+                MessageBox.Show("主控升级（OTA）进行中，请先在升级窗口取消升级。",
+                    "升级进行中", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (_isPolling)
             {
                 StopPolling();
@@ -387,7 +404,8 @@ namespace W_TB_MS
             lblStatus.ForeColor = Color.Green;
             lblConnIndicator.Text = "连接成功";
             lblConnIndicator.ForeColor = Color.Green;
-            if (_isPolling && _pollTimer != null) _pollTimer.Start();
+            // OTA 进行中轮询已被 OTA 会话接管（_writeInProgress），不能在这里把轮询计时器拉起
+            if (_isPolling && _pollTimer != null && !_writeInProgress) _pollTimer.Start();
         }
 
         private void StopBackgroundReconnect()

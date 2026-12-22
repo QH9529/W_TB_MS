@@ -946,7 +946,11 @@ namespace W_TB_MS
             btnConnect = new Button { Text = "连接", Location = new Point(750, 16), Width = 80, Height = 28 };
             btnConnect.Click += BtnConnect_Click;
 
-            lblConnIndicator = new Label { Text = "", Location = new Point(836, 20), AutoSize = true, Font = new Font("Microsoft YaHei", 9F, FontStyle.Bold), ForeColor = Color.Gray };
+            var btnOta = new Button { Text = "主控升级", Location = new Point(838, 16), Width = 80, Height = 28 };
+            btnOta.Click += (s, e) => ShowOtaWindow();
+            _toolTip.SetToolTip(btnOta, "通过 485 给 W 系列主控（W1/W135/W180/W260/W300）升级固件（OTA）");
+
+            lblConnIndicator = new Label { Text = "", Location = new Point(926, 20), AutoSize = true, Font = new Font("Microsoft YaHei", 9F, FontStyle.Bold), ForeColor = Color.Gray };
 
             lblStatus = new Label { Text = "未连接", AutoSize = true, ForeColor = Color.Gray, Margin = new Padding(0, 4, 18, 0) };
             lblWorkMode = new Label { Text = "工作状态: --", AutoSize = true, Font = new Font("Microsoft YaHei", 9, FontStyle.Bold), Margin = new Padding(0, 4, 18, 0) };
@@ -971,7 +975,7 @@ namespace W_TB_MS
 
             panelTop.Controls.AddRange(new Control[] {
                 lblPort, cmbPort, btnRefresh, lblBaud, cmbBaudRate,
-                lblSlave, cmbSlaveAddr, lblPoll, nudInterval, btnConnect,
+                lblSlave, cmbSlaveAddr, lblPoll, nudInterval, btnConnect, btnOta,
                 lblConnIndicator, connectionSummary
             });
 
@@ -1072,7 +1076,7 @@ namespace W_TB_MS
             var btnToggleRegisterDetails = new Button
             {
                 Text = "显示地址/属性",
-                Location = new Point(925, 16),
+                Location = new Point(1020, 16),
                 Width = 125,
                 Height = 28,
                 FlatStyle = FlatStyle.Standard,
@@ -1156,7 +1160,7 @@ namespace W_TB_MS
             var btnToggleFaultList = new Button
             {
                 Text = "隐藏故障列表",
-                Location = new Point(1058, 16),
+                Location = new Point(1148, 16),
                 Width = 115,
                 Height = 28,
                 FlatStyle = FlatStyle.Standard,
@@ -1237,7 +1241,7 @@ namespace W_TB_MS
             var btnToggleCurveSelector = new Button
             {
                 Text = "隐藏曲线选择",
-                Location = new Point(1178, 16),
+                Location = new Point(1268, 16),
                 Width = 115,
                 Height = 28,
                 FlatStyle = FlatStyle.Standard,
